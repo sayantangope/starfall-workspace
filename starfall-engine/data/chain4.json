@@ -1,0 +1,19 @@
+{
+  "name": "chain4",
+  "products": [
+    {"id": "ECU", "type": "component"},
+    {"id": "CAR", "type": "finished", "bom": {"ECU": 2}}
+  ],
+  "nodes": [
+    {"id": "SUP-CHIP", "type": "supplier", "makes": {"ECU": {"capacity": 100, "unit_cost": 90}}, "inventory": {"ECU": 200}},
+    {"id": "PLANT", "type": "factory", "makes": {"CAR": {"capacity": 40, "unit_cost": 6000}},
+     "inventory": {"ECU": 120, "CAR": 20}, "policy": {"ECU": {"s": 80, "S": 200}}},
+    {"id": "DC", "type": "dc", "inventory": {"CAR": 60}, "policy": {"CAR": {"s": 40, "S": 100}}, "holding_cost": 2},
+    {"id": "CUST", "type": "customer", "demand": {"CAR": {"mean": 30, "std": 5}}}
+  ],
+  "lanes": [
+    {"src": "SUP-CHIP", "dst": "PLANT", "product": "ECU", "lead_time": {"mean": 3}, "capacity": 150, "cost": 3},
+    {"src": "PLANT", "dst": "DC", "product": "CAR", "lead_time": {"mean": 2}, "capacity": 60, "cost": 40},
+    {"src": "DC", "dst": "CUST", "product": "CAR", "lead_time": {"mean": 1}, "capacity": 60, "cost": 20}
+  ]
+}

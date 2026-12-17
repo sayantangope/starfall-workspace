@@ -1,0 +1,32 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions: { id-token: write, contents: write }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Export schemas
+        run: pip install -e . && python -m starfall_engine.export_schemas
+      - name: Publish wheel to CodeArtifact
+        run: |
+          pip install build twine
+          python -m build
+          aws codeartifact login --tool twine --domain starfall --repository python
+          twine upload --repository codeartifact dist/*
+      - name: Build and push image to ECR
+        run: |
+          REG=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com
+          aws ecr get-login-password | docker login --username AWS --password-stdin $REG
+          docker build -t $REG/starfall-engine:${GITHUB_REF_NAME} .
+          docker push $REG/starfall-engine:${GITHUB_REF_NAME}
+      - uses: softprops/action-gh-release@v2
+        with: { files: "schemas/*.json" }

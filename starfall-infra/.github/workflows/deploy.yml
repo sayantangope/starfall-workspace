@@ -1,0 +1,24 @@
+name: deploy
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions: { id-token: write, contents: read, pull-requests: write }
+jobs:
+  cdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i -g aws-cdk && pip install -r requirements.txt
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - if: github.event_name == 'pull_request'
+        run: cdk diff --all 2>&1 | tee diff.txt
+      - if: github.event_name == 'push'
+        run: cdk deploy --all --require-approval never

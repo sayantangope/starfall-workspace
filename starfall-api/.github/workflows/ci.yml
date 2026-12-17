@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request]
+permissions: { id-token: write, contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_CI_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: aws codeartifact login --tool pip --domain starfall --repository python
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && pytest -q
+      - name: Export OpenAPI spec (consumed by starfall-web)
+        run: python -c "import json; from app.main import app; print(json.dumps(app.openapi()))" > openapi.json
+      - uses: actions/upload-artifact@v4
+        with: { name: openapi, path: openapi.json }

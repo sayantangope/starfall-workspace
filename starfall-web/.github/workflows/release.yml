@@ -1,0 +1,19 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions: { id-token: write, contents: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci && npm run build
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_RELEASE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: cd dist && zip -r "../${GITHUB_REF_NAME}.zip" .
+      - run: aws s3 cp "${GITHUB_REF_NAME}.zip" "s3://${{ vars.ARTIFACTS_BUCKET }}/web/${GITHUB_REF_NAME}.zip"

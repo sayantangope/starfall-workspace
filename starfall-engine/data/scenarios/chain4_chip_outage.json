@@ -1,0 +1,12 @@
+{
+  "name": "chain4 chip outage",
+  "network": "../chain4.json",
+  "horizon_days": 60,
+  "n_runs": 50,
+  "master_seed": 42,
+  "disruptions": [
+    {"type": "supplier_failure", "target": "SUP-CHIP", "start": 10,
+     "duration": {"dist": "triangular", "min": 7, "mode": 14, "max": 30}, "factor": 0}
+  ],
+  "strategies": [{"type": "prioritise_orders"}]
+}
